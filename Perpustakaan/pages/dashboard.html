@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Dashboard Buku</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="../services/app.js"></script>
+    <script src="../services/authService.js"></script>
+    <script src="../services/bookService.js"></script>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            background: #f5f7fa;
+        }
+
+        img {
+            width: 60px;
+            height: 80px;
+            object-fit: cover;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container py-4">
+
+        <!-- HEADER -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3 class="fw-bold">📚 Dashboard Buku</h3>
+            <button class="btn btn-danger" onclick="logout()">Logout</button>
+        </div>
+
+        <!-- ACTION BUTTONS -->
+        <div class="mb-3 d-flex gap-2" id="actionButtons"></div>
+
+        <!-- PAGINATION -->
+        <div class="d-flex flex-column align-items-center mb-3">
+            <div id="pageInfo" class="mb-2 fw-semibold"></div>
+            <div id="paginationNumbers" class="d-flex gap-1"></div>
+        </div>
+
+        <!-- TABLE -->
+        <div class="card shadow-sm">
+            <div class="card-body p-0">
+                <table class="table table-hover table-striped mb-0 text-center align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Cover</th>
+                            <th>Judul</th>
+                            <th>Author</th>
+                            <th>Kategori</th>
+                            <th>ISBN</th>
+                            <th>Penerbit</th>
+                            <th>Tahun</th>
+                            <th>Halaman</th>
+                            <th>Lokasi</th>
+                            <th>Total</th>
+                            <th>Tersedia</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bookBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        let currentRole = '';
+        let currentPage = 1;
+        let totalPages = 1;
+
+        function isAdmin() {
+            return currentRole?.toLowerCase() === 'admin';
+        }
+
+        $(document).ready(function () {
+
+            if (!localStorage.getItem('accessToken')) {
+                alert('Login dulu!');
+                window.location.href = 'login.html';
+                return;
+            }
+
+            AuthService.getProfile().done(res => {
+                currentRole = res.data.user.role;
+
+                renderActionButtons();
+                loadBooks();
+            });
+        });
+
+        // tombol sesuai role
+        function renderActionButtons() {
+            const container = $('#actionButtons').empty();
+
+            container.append(`
+        <a href="fines.html" class="btn btn-warning">Lihat Denda</a>
+    `);
+
+            if (isAdmin()) {
+                container.append(`
+            <a href="add_book.html" class="btn btn-primary">+ Tambah Buku</a>
+            <a href="loans.html" class="btn btn-info">Lihat Peminjaman</a>
+        `);
+            }
+        }
+
+        // load buku
+        function loadBooks() {
+            BookService.getBooks(currentPage).done(res => {
+                const body = $('#bookBody').empty();
+
+                const books = res.data.books.sort((a, b) =>
+                    new Date(b.createdAt) - new Date(a.createdAt)
+                );
+
+                totalPages = res.pagination.totalPages;
+
+                books.forEach(book => {
+                    body.append(`
+<tr>
+    <td>
+        <img 
+            src="${book.coverImage && book.coverImage.startsWith('http') ? book.coverImage : 'https://placehold.co/60x80'}"
+            onerror="this.src='https://placehold.co/60x80'"
+            data-bs-toggle="tooltip"
+            data-bs-placement="top"
+            title="${(book.description || 'Tidak ada deskripsi').replace(/"/g, '&quot;')}"
+        />
+    </td>
+    <td class="fw-semibold">${book.title}</td>
+    <td>${book.author}</td>
+    <td><span class="badge bg-secondary">${book.category || '-'}</span></td>
+    <td>${book.isbn || '-'}</td>
+    <td>${book.publisher || '-'}</td>
+    <td>${book.publishYear || '-'}</td>
+    <td>${book.pages || '-'}</td>
+    <td>${book.location || '-'}</td>
+    <td>${book.totalCopies}</td>
+    <td><span class="badge bg-success">${book.availableCopies}</span></td>
+    <td class="align-middle">
+    ${isAdmin()
+                            ? `
+            <div class="d-flex flex-column gap-2">
+                <button class="btn btn-sm btn-warning"
+                    onclick="editBook('${book._id}')">Edit</button>
+                <button class="btn btn-sm btn-danger"
+                    onclick="deleteBook('${book._id}')">Hapus</button>
+            </div>
+          `
+                            : `
+            <span class="text-muted">Member</span>
+          `
+                        }
+</td>
+</tr>
+`);
+                });
+
+                $('#pageInfo').text(`Page ${currentPage} of ${totalPages}`);
+                renderPagination();
+                initTooltip();
+
+            }).fail(err => {
+                console.log(err);
+                alert('Gagal load buku');
+            });
+        }
+
+        // tooltip
+        function initTooltip() {
+            document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
+                new bootstrap.Tooltip(el);
+            });
+        }
+
+        // pagination
+        function renderPagination() {
+            const container = $('#paginationNumbers').empty();
+
+            for (let i = 1; i <= totalPages; i++) {
+                container.append(`
+            <button class="btn btn-sm ${i === currentPage ? 'btn-primary' : 'btn-outline-primary'}"
+                onclick="goToPage(${i})">
+                ${i}
+            </button>
+        `);
+            }
+        }
+
+        function goToPage(page) {
+            currentPage = page;
+            loadBooks();
+        }
+
+        // actions
+        function deleteBook(id) {
+            console.log("DELETE ID:", id);
+
+            if (confirm('Hapus buku?')) {
+                BookService.deleteBook(id)
+                    .done(() => {
+                        alert('Berhasil hapus');
+                        loadBooks();
+                    })
+                    .fail(err => {
+                        console.log("ERROR DELETE:", err);
+                        alert(err.responseJSON?.message || 'Gagal hapus');
+                    });
+            }
+        }
+
+        function editBook(id) {
+            window.location.href = 'edit_book.html?id=' + id;
+        }
+
+        function logout() {
+            localStorage.removeItem('accessToken');
+            window.location.href = 'login.html';
+        }
+    </script>
+
+</body>
+
+</html>

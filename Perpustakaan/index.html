@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Library App</title>
+    <script>
+        // cek token
+        const token = localStorage.getItem('accessToken');
+
+        if (token) {
+            // kalau sudah login → ke dashboard
+            window.location.href = 'pages/dashboard.html';
+        } else {
+            // kalau belum login → ke login
+            window.location.href = 'pages/login.html';
+        }
+    </script>
+</head>
+<body>
+    <p>Loading...</p>
+</body>
+</html>

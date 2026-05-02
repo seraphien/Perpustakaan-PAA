@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Edit Buku</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="../services/app.js"></script>
+    <script src="../services/bookService.js"></script>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            background: #f5f7fa;
+        }
+
+        #preview {
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container py-4">
+
+        <!-- HEADER -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3 class="fw-bold">✏️ Edit Buku</h3>
+            <a href="dashboard.html" class="btn btn-secondary">← Kembali</a>
+        </div>
+
+        <!-- CARD -->
+        <div class="card shadow-sm">
+            <div class="card-body">
+
+                <form id="form">
+
+                    <!-- DATA UTAMA -->
+                    <h5 class="mb-3">Data Utama</h5>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Judul</label>
+                            <input type="text" id="title" class="form-control">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Author</label>
+                            <input type="text" id="author" class="form-control">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">ISBN</label>
+                            <input type="text" id="isbn" class="form-control">
+                        </div>
+                    </div>
+
+                    <!-- KATEGORI -->
+                    <h5 class="mt-4 mb-3">Kategori & Deskripsi</h5>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Kategori</label>
+                            <input type="text" id="category" class="form-control">
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">Deskripsi</label>
+                            <textarea id="description" class="form-control" rows="3"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- DETAIL -->
+                    <h5 class="mt-4 mb-3">Detail Buku</h5>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Publisher</label>
+                            <input type="text" id="publisher" class="form-control">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Tahun</label>
+                            <input type="number" id="year" class="form-control">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Halaman</label>
+                            <input type="number" id="pages" class="form-control">
+                        </div>
+                    </div>
+
+                    <!-- MEDIA -->
+                    <h5 class="mt-4 mb-3">Media</h5>
+                    <div class="row align-items-center">
+                        <div class="col-md-8 mb-3">
+                            <label class="form-label">Cover Image URL</label>
+                            <input type="text" id="cover" class="form-control">
+                        </div>
+                        <div class="col-md-4 text-center">
+                            <label class="form-label">Preview</label><br>
+                            <img id="preview" src="https://placehold.co/100x140" class="img-thumbnail shadow-sm"
+                                style="height:140px;" onerror="this.src='https://placehold.co/100x140'">
+                        </div>
+                    </div>
+
+                    <!-- STOK -->
+                    <h5 class="mt-4 mb-3">Stok & Lokasi</h5>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Total Buku</label>
+                            <input type="number" id="stock" class="form-control">
+                        </div>
+                        <div class="col-md-8 mb-3">
+                            <label class="form-label">Lokasi</label>
+                            <input type="text" id="location" class="form-control">
+                        </div>
+                    </div>
+
+                    <!-- BUTTON -->
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-success">💾 Update</button>
+                        <a href="dashboard.html" class="btn btn-outline-secondary">Batal</a>
+                    </div>
+
+                </form>
+
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const id = new URLSearchParams(window.location.search).get('id');
+
+        // helper validasi URL
+        function getValidImage(url) {
+            return (url && url.startsWith('http'))
+                ? url
+                : 'https://placehold.co/100x140';
+        }
+
+        // LOAD DATA
+        BookService.getBookById(id).done(res => {
+            const b = res.data;
+
+            $('#title').val(b.title);
+            $('#author').val(b.author);
+            $('#isbn').val(b.isbn);
+
+            $('#category').val(b.category);
+            $('#description').val(b.description);
+
+            $('#publisher').val(b.publisher);
+            $('#year').val(b.publishYear);
+            $('#pages').val(b.pages);
+
+            $('#cover').val(b.coverImage);
+
+            $('#preview').attr('src', getValidImage(b.coverImage));
+
+            $('#stock').val(b.totalCopies);
+            $('#location').val(b.location);
+        });
+
+        $('#cover').on('input', function () {
+            const url = $(this).val();
+            $('#preview').attr('src', getValidImage(url));
+        });
+
+        $('#form').submit(function (e) {
+            e.preventDefault();
+
+            const data = {
+                title: $('#title').val(),
+                author: $('#author').val(),
+
+                isbn: $('#isbn').val() || undefined,
+                category: $('#category').val() || undefined,
+                description: $('#description').val() || undefined,
+
+                publisher: $('#publisher').val() || undefined,
+                publishYear: parseInt($('#year').val()) || undefined,
+                pages: parseInt($('#pages').val()) || undefined,
+
+                coverImage: $('#cover').val() || undefined,
+                location: $('#location').val() || undefined,
+
+                totalCopies: parseInt($('#stock').val())
+            };
+
+            BookService.updateBook(id, data)
+                .done(() => {
+                    alert('Berhasil update buku!');
+                    window.location.href = 'dashboard.html';
+                })
+                .fail(err => {
+                    console.log(err.responseJSON);
+                    alert(err.responseJSON?.message || 'Gagal update');
+                });
+        });
+    </script>
+
+</body>
+
+</html>
